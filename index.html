@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Student Signal Workflow — 100 Trinity Place</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --bg: #0d1117;
+  --bg2: #161b22;
+  --surface: #1c2128;
+  --text: #e6edf3;
+  --text2: #8b949e;
+  --muted: #6e7681;
+  --border: #30363d;
+  --border-light: #21262d;
+  --primary: #58a6ff;
+  --success: #3fb950;
+  --error: #f85149;
+  --warning: #d29922;
+  --info: #58a6ff;
+  --error-bg: #3d1116;
+  --warning-bg: #2d2000;
+  --info-bg: #0d2440;
+  --success-bg: #0d2818;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'SF Mono', Consolas, monospace;
+  --radius: 8px;
+  --pill: 100px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); font-family: var(--font); color: var(--text); min-height: 100vh; }
+.app { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.subtitle { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: var(--pill); font-size: 11px; font-weight: 600; }
+.badge-critical { background: var(--error-bg); color: var(--error); }
+.badge-high { background: var(--warning-bg); color: var(--warning); }
+.badge-medium { background: var(--info-bg); color: var(--info); }
+.badge-success { background: var(--success-bg); color: var(--success); }
+
+/* Steps */
+.steps { display: flex; gap: 4px; margin-bottom: 24px; }
+.step { flex: 1; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--border-light); border-radius: var(--radius); text-align: center; font-size: 11px; color: var(--muted); font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.step.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.step.done { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+
+/* Cards */
+.card { background: var(--bg2); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.card-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.card-title i { color: var(--primary); }
+
+/* Work order selector */
+.wo-list { display: flex; flex-direction: column; gap: 8px; }
+.wo-item { padding: 14px 16px; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); cursor: pointer; transition: all 0.15s; }
+.wo-item:hover { border-color: var(--primary); }
+.wo-item.selected { border-color: var(--primary); background: var(--info-bg); }
+.wo-item-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.wo-item-meta { font-size: 11px; color: var(--text2); }
+
+/* Input */
+textarea, input[type="text"] { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font); font-size: 14px; padding: 12px 16px; resize: vertical; outline: none; transition: border 0.2s; }
+textarea:focus, input[type="text"]:focus { border-color: var(--primary); }
+textarea { min-height: 100px; }
+.input-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.btn-group { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+/* AI Output */
+.ai-output { background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+.ai-field { margin-bottom: 12px; }
+.ai-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; }
+.ai-value { font-size: 13px; color: var(--text); line-height: 1.5; }
+.confidence-tag { display: inline-block; padding: 2px 8px; border-radius: var(--pill); font-size: 10px; font-weight: 600; margin-left: 6px; }
+.confidence-verified { background: var(--success-bg); color: var(--success); }
+.confidence-likely { background: var(--warning-bg); color: var(--warning); }
+.confidence-inferred { background: var(--info-bg); color: var(--info); }
+.confidence-missing { background: var(--error-bg); color: var(--error); }
+
+/* Enrichment */
+.enrichment-item { padding: 12px; background: var(--bg); border: 1px solid var(--border-light); border-radius: var(--radius); margin-bottom: 8px; }
+.enrichment-source { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; margin-bottom: 4px; }
+.enrichment-text { font-size: 12px; color: var(--text2); line-height: 1.5; }
+.enrichment-text strong { color: var(--text); }
+
+/* Workflow */
+.action-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: var(--bg); border-radius: var(--radius); margin-bottom: 8px; border: 1px solid var(--border-light); }
+.action-num { width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.action-text { font-size: 13px; line-height: 1.5; }
+
+/* Feedback */
+.feedback-options { display: flex; gap: 12px; flex-wrap: wrap; }
+.feedback-btn { flex: 1; min-width: 140px; padding: 16px; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); cursor: pointer; text-align: center; transition: all 0.15s; }
+.feedback-btn:hover { border-color: var(--primary); }
+.feedback-btn.selected { border-color: var(--success); background: var(--success-bg); }
+.feedback-btn i { display: block; font-size: 24px; margin-bottom: 8px; }
+.feedback-btn span { font-size: 12px; font-weight: 600; }
+
+/* Panels */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Typing animation */
+.typing { display: inline-block; }
+.typing::after { content: '▋'; animation: blink 1s infinite; }
+@keyframes blink { 0%,50% { opacity: 1; } 51%,100% { opacity: 0; } }
+
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<h1><i class="fa-solid fa-bolt" style="color:var(--warning);margin-right:8px;"></i>Student Signal Workflow</h1>
+<p class="subtitle">100 Trinity Place · AI-Powered Field Intelligence · Challenge 02</p>
+
+<!-- Progress Steps -->
+<div class="steps">
+  <div class="step active" id="step1-tab" onclick="showPanel(1)">1. Select Order</div>
+  <div class="step" id="step2-tab" onclick="showPanel(2)">2. Signal Input</div>
+  <div class="step" id="step3-tab" onclick="showPanel(3)">3. AI Analysis</div>
+  <div class="step" id="step4-tab" onclick="showPanel(4)">4. Enrichment</div>
+  <div class="step" id="step5-tab" onclick="showPanel(5)">5. Workflow</div>
+  <div class="step" id="step6-tab" onclick="showPanel(6)">6. Feedback</div>
+</div>
+
+<!-- Panel 1: Work Order Selection -->
+<div class="panel active" id="panel1">
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-clipboard-list"></i> Select a Work Order</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Choose an existing work order to enrich with field truth, or start a new observation.</p>
+    <div class="wo-list">
+      <div class="wo-item" onclick="selectWO(0, this)">
+        <div class="wo-item-title">DOB Boiler Compliance Risk — Steam PRV Station Filing Deadline <span class="badge badge-critical">Critical</span></div>
+        <div class="wo-item-meta">HVAC · Due Mon Jun 8 · Zero evidence on file · $1K/device penalty risk</div>
+      </div>
+      <div class="wo-item" onclick="selectWO(1, this)">
+        <div class="wo-item-title">Annual Steam System Inspection <span class="badge badge-high">High</span></div>
+        <div class="wo-item-meta">HVAC · Due Mon Jun 8 · Steam PRV station + safety relief valves</div>
+      </div>
+      <div class="wo-item" onclick="selectWO(2, this)">
+        <div class="wo-item-title">Emergency Exit Sign & Lighting Test <span class="badge badge-critical">Critical</span></div>
+        <div class="wo-item-meta">Fire & Life Safety · Due Sun Jun 14 · Exit signage + battery discharge test</div>
+      </div>
+      <div class="wo-item" onclick="selectWO(3, this)">
+        <div class="wo-item-title">Electrical Distribution Panel Preventive Maintenance <span class="badge badge-medium">Medium</span></div>
+        <div class="wo-item-meta">Electrical · Due Tue Jun 17 · Thermal imaging + connection tightening</div>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="selectWO(-1)"><i class="fa-solid fa-plus"></i> New Observation (no existing order)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 2: Signal Input -->
+<div class="panel" id="panel2">
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-comment-dots"></i> What did you observe?</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Describe what you experienced in plain language. One sentence is enough — AI will structure it.</p>
+    <textarea id="signal-input" placeholder="Example: The basement boiler room has been making loud banging noises for three days. There's a strong metallic smell near the steam pipes and the radiators on floors 2 and 3 aren't heating properly."></textarea>
+    <div class="input-hint"><i class="fa-solid fa-lightbulb"></i> Include: what you noticed, where it is, how long, and who's affected.</div>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="showPanel(1)"><i class="fa-solid fa-arrow-left"></i> Back</button>
+      <button class="btn btn-primary" onclick="runAI()"><i class="fa-solid fa-bolt"></i> Analyze with AI</button>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 3: AI Structuring -->
+<div class="panel" id="panel3">
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-brain"></i> AI-Structured Analysis</div>
+    <div id="ai-results"></div>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="showPanel(2)"><i class="fa-solid fa-arrow-left"></i> Edit Signal</button>
+      <button class="btn btn-primary" onclick="showEnrichment()"><i class="fa-solid fa-database"></i> Enrich with Public Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 4: Enrichment -->
+<div class="panel" id="panel4">
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-database"></i> Public Data Enrichment</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">External evidence that strengthens or contextualizes this issue.</p>
+    <div id="enrichment-results"></div>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="showPanel(3)"><i class="fa-solid fa-arrow-left"></i> Back</button>
+      <button class="btn btn-primary" onclick="showWorkflow()"><i class="fa-solid fa-route"></i> Generate Workflow</button>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 5: Workflow -->
+<div class="panel" id="panel5">
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-route"></i> Recommended Workflow</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Next actions for the operator or agency team — based on signal + evidence + compliance.</p>
+    <div id="workflow-results"></div>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="showPanel(4)"><i class="fa-solid fa-arrow-left"></i> Back</button>
+      <button class="btn btn-success" onclick="showFeedback()"><i class="fa-solid fa-check-circle"></i> Submit & Request Feedback</button>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 6: Feedback Loop -->
+<div class="panel" id="panel6">
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-rotate"></i> Feedback Loop — Was This Resolved?</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Your follow-up closes the loop. Did the issue get fixed?</p>
+    <div class="feedback-options">
+      <div class="feedback-btn" onclick="selectFeedback(this, 'resolved')">
+        <i class="fa-solid fa-circle-check" style="color:var(--success)"></i>
+        <span>Resolved</span>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Issue is fixed</div>
+      </div>
+      <div class="feedback-btn" onclick="selectFeedback(this, 'still')">
+        <i class="fa-solid fa-clock" style="color:var(--warning)"></i>
+        <span>Still Happening</span>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">No change yet</div>
+      </div>
+      <div class="feedback-btn" onclick="selectFeedback(this, 'worse')">
+        <i class="fa-solid fa-triangle-exclamation" style="color:var(--error)"></i>
+        <span>Worse</span>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Escalation needed</div>
+      </div>
+    </div>
+    <div id="feedback-response" class="hidden" style="margin-top:16px;"></div>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="showPanel(5)"><i class="fa-solid fa-arrow-left"></i> Back</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// Work order data from CriticalAsset API
+const workOrders = [
+  {
+    id: "16817405-6363-4f96-866d-872dd14d0cb4",
+    title: "DOB Boiler Compliance Risk — Steam PRV Station Filing Deadline",
+    severity: "critical",
+    category: "HVAC",
+    description: "COMPLIANCE RISK. BIN 1001037, Block 52 Lot 1. The Annual Steam System Inspection work order due Mon Jun 8, 2026 has zero evidence on file. NYC DOB records confirm this building has a documented pattern of boiler/LL62-91 compliance lapses — violations filed 1995, 1997, 1998, 1999, 2001, 2002, all dismissed only after late compliance. A city compliance inspection was triggered Apr 13, 2026 (Complaint 1722334, Category 6Y). NYC Admin Code mandates $1,000 civil penalty per device for failure to file annual boiler/steam inspection reports.",
+    assets: ["Steam Pressure Reducing Valve Station", "Steam Safety Relief Valves"],
+    dueDate: "Mon Jun 8, 2026"
+  },
+  {
+    id: "18960c19-f8f3-5e80-a61b-effa43c14410",
+    title: "Annual Steam System Inspection",
+    severity: "high",
+    category: "HVAC",
+    description: "Perform comprehensive annual inspection of the steam pressure reducing valve station and safety relief valves.",
+    assets: ["Steam Pressure Reducing Valve Station", "Steam Safety Relief Valve"],
+    dueDate: "Mon Jun 8, 2026"
+  },
+  {
+    id: "8aab2018-efb1-5706-a12a-baa28682d2f6",
+    title: "Emergency Exit Sign & Lighting Test",
+    severity: "critical",
+    category: "Fire and Life Safety",
+    description: "Perform mandatory emergency exit signage and battery unit discharge test.",
+    assets: ["Exit Sign", "Emergency Lighting Unit"],
+    dueDate: "Sun Jun 14, 2026"
+  },
+  {
+    id: "bf6e3145-f6c1-5d45-a7da-7a36dbdcbbf0",
+    title: "Electrical Distribution Panel Preventive Maintenance",
+    severity: "medium",
+    category: "Electrical",
+    description: "Conduct thermal imaging and tighten connections on main switchboard and distribution panels.",
+    assets: ["Main Switchboard", "Main Distribution Panel"],
+    dueDate: "Tue Jun 17, 2026"
+  }
+];
+
+let selectedWO = null;
+
+function selectWO(idx, el) {
+  document.querySelectorAll('.wo-item').forEach(e => e.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  selectedWO = idx >= 0 ? workOrders[idx] : null;
+  setTimeout(() => showPanel(2), 300);
+}
+
+function showPanel(n) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.step').forEach((s, i) => {
+    s.classList.remove('active');
+    if (i < n - 1) s.classList.add('done');
+    else s.classList.remove('done');
+  });
+  document.getElementById('panel' + n).classList.add('active');
+  document.getElementById('step' + n + '-tab').classList.add('active');
+}
+
+function runAI() {
+  const signal = document.getElementById('signal-input').value.trim();
+  if (!signal) { alert('Please describe what you observed.'); return; }
+  
+  showPanel(3);
+  
+  const wo = selectedWO;
+  const woContext = wo ? `Linked to: "${wo.title}" (${wo.severity}, ${wo.category})` : "New standalone observation";
+  
+  // Simulate AI structuring
+  const html = `
+    <div class="ai-output">
+      <div class="ai-field">
+        <div class="ai-label">📍 Location <span class="confidence-tag confidence-likely">Likely</span></div>
+        <div class="ai-value">100 Trinity Place — ${wo ? 'linked to ' + wo.assets[0] : 'location to be confirmed'}</div>
+      </div>
+      <div class="ai-field">
+        <div class="ai-label">🔧 Issue Type <span class="confidence-tag confidence-inferred">Inferred</span></div>
+        <div class="ai-value">${wo ? wo.category : 'Building Systems'} — ${signal.length > 60 ? signal.substring(0, 60) + '...' : signal}</div>
+      </div>
+      <div class="ai-field">
+        <div class="ai-label">⚙️ System <span class="confidence-tag confidence-likely">Likely</span></div>
+        <div class="ai-value">${wo ? wo.assets.join(', ') : 'To be identified during inspection'}</div>
+      </div>
+      <div class="ai-field">
+        <div class="ai-label">👥 Impact <span class="confidence-tag confidence-inferred">Inferred</span></div>
+        <div class="ai-value">Building occupants, staff, and students. ${wo && wo.severity === 'critical' ? 'Potential compliance and safety implications.' : 'Operational efficiency affected.'}</div>
+      </div>
+      <div class="ai-field">
+        <div class="ai-label">🔄 Recurrence <span class="confidence-tag confidence-${wo ? 'verified' : 'missing'}}">${wo ? 'Verified' : 'Missing'}</span></div>
+        <div class="ai-value">${wo ? 'Connected to existing work order: ' + wo.title + '. Prior history of related issues.' : 'No prior work order linked. First reported instance.'}</div>
+      </div>
+      <div class="ai-field">
+        <div class="ai-label">⚠️ Urgency <span class="confidence-tag confidence-${wo && wo.severity === 'critical' ? 'verified' : 'likely'}">${wo && wo.severity === 'critical' ? 'Verified' : 'Likely'}</span></div>
+        <div class="ai-value">${wo ? wo.severity.toUpperCase() + ' — Due ' + wo.dueDate : 'Medium — awaiting classification'}</div>
+      </div>
+      <div class="ai-field">
+        <div class="ai-label">❓ What's Missing <span class="confidence-tag confidence-missing">Needs Data</span></div>
+        <div class="ai-value">Photo evidence, specific room/floor, duration of issue, temperature readings or measurements, asset tag verification, prior repair records.</div>
+      </div>
+      <div class="ai-field">
+        <div class="ai-label">🗣️ Raw Signal</div>
+        <div class="ai-value" style="font-style:italic; color:var(--text2);">"${signal}"</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('ai-results').innerHTML = html;
+}
+
+function showEnrichment() {
+  showPanel(4);
+  const wo = selectedWO;
+  
+  let enrichments = '';
+  if (wo && wo.id === "16817405-6363-4f96-866d-872dd14d0cb4") {
+    enrichments = `
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-building-columns"></i> NYC DOB BIS — a810-bisweb.nyc.gov</div>
+        <div class="enrichment-text"><strong>BIN 1001037, Block 52, Lot 1</strong> — Documented pattern of Boiler/LL62-91 compliance lapses. Violations filed: <strong>1995, 1997, 1998, 1999, 2001, 2002</strong> — all dismissed only after late compliance. This building has a history of filing after deadline.</div>
+      </div>
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-file-circle-exclamation"></i> NYC DOB Complaint — Apr 13, 2026</div>
+        <div class="enrichment-text"><strong>Complaint #1722334, Category 6Y</strong> — A city compliance inspection was triggered. This indicates active regulatory scrutiny on the boiler/steam systems at this address.</div>
+      </div>
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-gavel"></i> NYC Admin Code — Boiler Inspection Requirements</div>
+        <div class="enrichment-text">NYC Admin Code mandates <strong>$1,000 civil penalty per device</strong> for failure to file annual boiler/steam inspection reports. With 2 steam assets at risk (PRV Station + Safety Relief Valve), potential exposure is <strong>$2,000 minimum</strong>.</div>
+      </div>
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-calendar-xmark"></i> Deadline Analysis</div>
+        <div class="enrichment-text">Work order due <strong>Mon Jun 8, 2026</strong> — only <strong>3 days from today</strong>. Zero evidence on file as of Jun 5. The inspection cycle end date is imminent. Failure to file will trigger new LBLVIOL/L6291 violation issuance.</div>
+      </div>
+    `;
+  } else if (wo && wo.category === "Fire and Life Safety") {
+    enrichments = `
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-fire-extinguisher"></i> NYC Fire Code — Exit Signage Requirements</div>
+        <div class="enrichment-text"><strong>NYC Fire Code §1011/§1104</strong> — All exit signs and emergency lighting must be tested per NFPA 101. Annual 90-minute battery discharge test required. Non-compliance can result in FDNY violations and certificate of occupancy issues.</div>
+      </div>
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-building-columns"></i> School Building Requirements</div>
+        <div class="enrichment-text">NYC DOE buildings require functioning emergency exit signage on all occupied floors. Failed units must be replaced within <strong>72 hours</strong> or alternative illumination must be provided.</div>
+      </div>
+    `;
+  } else {
+    enrichments = `
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-building-columns"></i> NYC DOB BIS — Building Records</div>
+        <div class="enrichment-text"><strong>100 Trinity Place, BIN 1001037</strong> — Active building with current certificate of occupancy. Electrical and mechanical systems subject to periodic inspection requirements per NYC Administrative Code.</div>
+      </div>
+      <div class="enrichment-item">
+        <div class="enrichment-source"><i class="fa-solid fa-clipboard-check"></i> Preventive Maintenance Standards</div>
+        <div class="enrichment-text">NFPA 70B recommends thermographic inspection of electrical panels annually. Loose connections are a leading cause of electrical fires in commercial buildings.</div>
+      </div>
+    `;
+  }
+  
+  document.getElementById('enrichment-results').innerHTML = enrichments;
+}
+
+function showWorkflow() {
+  showPanel(5);
+  const wo = selectedWO;
+  
+  let actions = '';
+  if (wo && wo.id === "16817405-6363-4f96-866d-872dd14d0cb4") {
+    actions = `
+      <div class="action-item"><div class="action-num" style="background:var(--error)">!</div><div class="action-text"><strong>URGENT — Complete steam PRV inspection before Mon Jun 8</strong><br>Schedule Charles Martinez for emergency inspection of Steam Pressure Reducing Valve Station and Safety Relief Valves this weekend.</div></div>
+      <div class="action-item"><div class="action-num">1</div><div class="action-text"><strong>File inspection report in DOB NOW</strong><br>Upload completed inspection certificate to DOB NOW portal before end of current inspection cycle to avoid new LBLVIOL/L6291 violation.</div></div>
+      <div class="action-item"><div class="action-num">2</div><div class="action-text"><strong>Document evidence in CriticalAsset</strong><br>Attach inspection photos, test readings, and certification to work order. Mark evidence as "Filed" to clear compliance risk flag.</div></div>
+      <div class="action-item"><div class="action-num">3</div><div class="action-text"><strong>Respond to Complaint #1722334</strong><br>Contact DOB regarding the Apr 13, 2026 compliance inspection trigger. Provide evidence of completed inspection to close the complaint.</div></div>
+      <div class="action-item"><div class="action-num">4</div><div class="action-text"><strong>Set compliance calendar reminder</strong><br>Schedule next annual inspection 30 days before cycle expiration to prevent repeat late-filing pattern (1995–2002 history).</div></div>
+      <div class="action-item"><div class="action-num">5</div><div class="action-text"><strong>Request student/occupant verification</strong><br>After inspection, ask building occupants to confirm steam system is functioning properly (heat delivery, no unusual sounds/smells).</div></div>
+    `;
+  } else if (wo && wo.category === "Fire and Life Safety") {
+    actions = `
+      <div class="action-item"><div class="action-num">1</div><div class="action-text"><strong>Conduct 90-minute battery discharge test</strong><br>Test all emergency lighting units and exit signs for full 90-minute duration per NFPA 101 requirements.</div></div>
+      <div class="action-item"><div class="action-num">2</div><div class="action-text"><strong>Replace any failed units within 72 hours</strong><br>Document failed units with photos and serial numbers. Order replacements immediately.</div></div>
+      <div class="action-item"><div class="action-num">3</div><div class="action-text"><strong>Log results in CriticalAsset</strong><br>Record pass/fail for each unit, attach test documentation, and update asset status.</div></div>
+      <div class="action-item"><div class="action-num">4</div><div class="action-text"><strong>Student walkthrough verification</strong><br>Ask students to confirm all exit signs are illuminated in their area. Report any dark signs or non-functioning lights.</div></div>
+    `;
+  } else {
+    actions = `
+      <div class="action-item"><div class="action-num">1</div><div class="action-text"><strong>Schedule thermal imaging scan</strong><br>Conduct infrared thermography of main switchboard and distribution panels to identify hot spots.</div></div>
+      <div class="action-item"><div class="action-num">2</div><div class="action-text"><strong>Torque all connections to spec</strong><br>Re-torque bus bar connections, breaker lugs, and terminal blocks per manufacturer specifications.</div></div>
+      <div class="action-item"><div class="action-num">3</div><div class="action-text"><strong>Document with before/after thermal images</strong><br>Attach thermal scan results to work order showing temperature readings at each connection point.</div></div>
+      <div class="action-item"><div class="action-num">4</div><div class="action-text"><strong>Request occupant confirmation</strong><br>Ask building staff to report any flickering lights, tripped breakers, or electrical odors post-maintenance.</div></div>
+    `;
+  }
+  
+  document.getElementById('workflow-results').innerHTML = actions;
+}
+
+function showFeedback() {
+  showPanel(6);
+}
+
+function selectFeedback(el, status) {
+  document.querySelectorAll('.feedback-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  
+  const resp = document.getElementById('feedback-response');
+  resp.classList.remove('hidden');
+  
+  let html = '';
+  if (status === 'resolved') {
+    html = `<div class="card" style="border-color:var(--success);"><div class="card-title"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> Thank You — Issue Marked Resolved</div><p style="font-size:13px;color:var(--text2);">Work order will be updated to "Completed" in CriticalAsset. Your verification confirms the fix worked. This closes the loop.</p><div class="btn-group"><button class="btn btn-success" onclick="alert('✅ Submitted to CriticalAsset! Work order updated.')"><i class="fa-solid fa-paper-plane"></i> Submit to CriticalAsset</button></div></div>`;
+  } else if (status === 'still') {
+    html = `<div class="card" style="border-color:var(--warning);"><div class="card-title"><i class="fa-solid fa-clock" style="color:var(--warning)"></i> Issue Still Active — Flagged for Follow-Up</div><p style="font-size:13px;color:var(--text2);">The work order will be flagged as "unresolved despite prior action." This triggers a re-inspection cycle and escalates priority by one level.</p><div class="btn-group"><button class="btn btn-primary" onclick="alert('⚠️ Flagged in CriticalAsset. Priority escalated. Re-inspection scheduled.')"><i class="fa-solid fa-paper-plane"></i> Escalate in CriticalAsset</button></div></div>`;
+  } else {
+    html = `<div class="card" style="border-color:var(--error);"><div class="card-title"><i class="fa-solid fa-triangle-exclamation" style="color:var(--error)"></i> Condition Worsened — Emergency Escalation</div><p style="font-size:13px;color:var(--text2);">This triggers an immediate escalation. The work order will be elevated to Critical priority, and facilities management will be notified for same-day response. If safety is at risk, this may also trigger agency notification.</p><div class="btn-group"><button class="btn btn-primary" style="background:var(--error);" onclick="alert('🚨 EMERGENCY ESCALATION sent. Critical priority. Same-day response required.')"><i class="fa-solid fa-paper-plane"></i> Emergency Escalate</button></div></div>`;
+  }
+  
+  resp.innerHTML = html;
+}
+</script>
+</body>
+</html>
